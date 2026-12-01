@@ -1,0 +1,9 @@
+{
+  "_note": "4x4 transform from camera frame to robot base frame (from hand-eye calibration). Identity = results stay in camera frame.",
+  "T_cam2base": [
+    [1, 0, 0, 0],
+    [0, 1, 0, 0],
+    [0, 0, 1, 0],
+    [0, 0, 0, 1]
+  ]
+}

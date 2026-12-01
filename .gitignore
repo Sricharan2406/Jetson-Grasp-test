@@ -1,0 +1,10 @@
+# captured scenes and results
+scene*/
+cam_test/
+rep_*/
+*.png
+grasps.json
+# model weights and licences never go to git
+*.tar
+license/
+__pycache__/
