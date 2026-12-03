@@ -18,6 +18,7 @@ RealSense -> colour + depth + intrinsics -> 3D point cloud -> GraspNet/AnyGrasp 
 | File | Job |
 |---|---|
 | `run_test.sh` | One command: capture, depth picture, GraspNet, coordinate check |
+| `run_anygrasp.sh` | Same, with real AnyGrasp (own env `~/anygrasp_real/env`, scenes in `~/anygrasp_real/`) |
 | `01_capture_rgbd.py` | Saves `color.png`, `depth.png` (mm) and `intrinsics.json` from the camera |
 | `02_run_graspnet.py` | Runs graspnet-baseline on a captured scene |
 | `02_run_anygrasp.py` | Runs AnyGrasp on a captured scene (needs licence) |
