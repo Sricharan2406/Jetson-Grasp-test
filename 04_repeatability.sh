@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # Captures + detects N times on a STATIC scene and reports how much the best grasp jitters. Good: < 5 mm.
 # Usage (venv active):
-#   bash ~/anygrasp_test/04_repeatability.sh graspnet 5 ~/graspnet-baseline/checkpoints/checkpoint-rs.tar
 #   cd ~/anygrasp_sdk/grasp_detection && bash ~/anygrasp_test/04_repeatability.sh anygrasp 5 log/checkpoint_detection.tar
-MODEL="${1:-graspnet}"; N="${2:-5}"; CKPT="${3}"
+MODEL="${1:-anygrasp}"; N="${2:-5}"; CKPT="${3}"
 T="$HOME/anygrasp_test"
 [ -z "$CKPT" ] && { echo "Give the checkpoint path as 3rd argument"; exit 1; }
 for i in $(seq 1 "$N"); do

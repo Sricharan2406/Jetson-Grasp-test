@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # One-command REAL AnyGrasp test: capture -> depth picture -> AnyGrasp -> coordinate check.
-# Uses its own environment (~/anygrasp_real/env) so the GraspNet setup is untouched.
+# Scenes are saved in ~/anygrasp_real/<scene>.
 # Usage: bash ~/anygrasp_test/run_anygrasp.sh scene1
 # Optional: LIMS="-0.15 0.15 -0.20 0.20 0.25 0.65" bash run_anygrasp.sh scene1
 set -e
 unset PYTHONPATH
-source ~/anygrasp_real/env/bin/activate
+source ~/anygrasp_env/bin/activate
 S=~/anygrasp_real/${1:-scene}
 LIMS=${LIMS:-"-0.15 0.15 -0.20 0.20 0.25 0.65"}
 echo "=== 1. Capture ==="

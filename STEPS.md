@@ -1,100 +1,50 @@
-# Grasp detection on Jetson Orin (JetPack 6.2 / L4T R36.5) + RealSense D435i
+# AnyGrasp on Jetson Orin NX (JetPack 6.2 / L4T R36.5) + RealSense D435i
 
-Now: open-source GraspNet (no licence). Later: real AnyGrasp once the Jetson licence arrives.
-Both write the same grasps.json, so the coordinate tests (03, 04) are identical for both.
+Safety: nothing here upgrades JetPack, touches NVIDIA drivers/CUDA, changes ROS, patches the kernel or uses `sudo pip`.
+All Python packages live in `~/anygrasp_env`.
 
-## Safety
-- Nothing here upgrades JetPack, touches NVIDIA drivers/CUDA, patches the kernel, changes ROS, or uses `sudo pip`.
-- All Python packages go in `~/anygrasp_env`. Code goes in `~/graspnet-baseline`, `~/anygrasp_sdk`, `~/anygrasp_deps`, `~/anygrasp_test`.
-- The only system changes are added apt tools (Part 0) and one camera permission file (Part 2).
-- Undo everything:
-  `rm -rf ~/anygrasp_env ~/graspnet-baseline ~/anygrasp_sdk ~/anygrasp_deps ~/anygrasp_test`
-  `sudo rm /etc/udev/rules.d/99-realsense-libusb.rules`
-
-Every new terminal for this work starts with:
+Every new terminal starts with:
 ```bash
 unset PYTHONPATH
 source ~/anygrasp_env/bin/activate
 ```
 
-## Part 0: Base tools (done)
-## Part 1: Python environment (done)
-
-## Part 2: Camera
+## 1. Base tools, environment, camera, PyTorch
 ```bash
-pip install pyrealsense2
-sudo cp ~/99-realsense-libusb.rules /etc/udev/rules.d/
-sudo udevadm control --reload-rules && sudo udevadm trigger
-```
-Unplug and replug the camera, then:
-```bash
-python3 ~/anygrasp_test/01_capture_rgbd.py --out ~/anygrasp_test/cam_test
-```
-
-## Part 3: PyTorch with GPU
-```bash
+sudo apt install -y git file python3-venv python3-dev build-essential cmake ninja-build libopenblas-dev libusb-1.0-0-dev
+python3 -m venv ~/anygrasp_env && source ~/anygrasp_env/bin/activate
+pip install --upgrade pip wheel "setuptools<70"
+pip install "numpy<2" scipy pillow tqdm open3d transforms3d trimesh opencv-python Cython pyrealsense2 ninja
+sudo cp 99-realsense-libusb.rules /etc/udev/rules.d/ && sudo udevadm control --reload-rules && sudo udevadm trigger
 pip install torch==2.8.0 torchvision==0.23.0 --index-url https://pypi.jetson-ai-lab.io/jp6/cu126
-python3 -c "import torch; print(torch.__version__, torch.cuda.is_available())"     # 2.8.0 True
 ```
 
-## Part G1: GraspNet code and Python packages
+## 2. AnyGrasp SDK + licence + weights
 ```bash
-git clone https://github.com/graspnet/graspnet-baseline.git ~/graspnet-baseline
-pip install transforms3d==0.4.2 trimesh pywavefront scikit-image h5py dill grasp_nms
-python3 -c "import open3d; print('open3d', open3d.__version__)" || pip install open3d-unofficial-arm
-mkdir -p ~/anygrasp_deps && cd ~/anygrasp_deps
-git clone https://github.com/graspnet/graspnetAPI.git
-cd graspnetAPI && pip install --no-deps .
+git clone -b dev https://github.com/graspnet/anygrasp_sdk.git ~/anygrasp_sdk
+cd ~/anygrasp_sdk/grasp_detection
+cp gsnet_versions/aarch64/gsnet.cpython-310-aarch64-linux-gnu.so gsnet.so
+# licence folder -> grasp_detection/license/ ; checkpoint_detection.tar -> grasp_detection/log/
+python3 -c "from gsnet import check_license; check_license('license')"
 ```
 
-## Part G2: Build the GraspNet GPU parts (about 10-20 min)
+## 3. graspnetAPI
 ```bash
-export CUDA_HOME=/usr/local/cuda
-export PATH=$CUDA_HOME/bin:$PATH
-export TORCH_CUDA_ARCH_LIST="8.7"
-export MAX_JOBS=2
-cd ~/graspnet-baseline/pointnet2 && python setup.py install
-cd ~/graspnet-baseline/knn && python setup.py install
-cd ~ && python3 -c "import torch, pointnet2._ext, knn_pytorch.knn_pytorch, graspnetAPI; print('GraspNet parts OK')"
+pip install ipython matplotlib scikit-learn scikit-image autolab_core cvxopt grasp_nms "numpy<2"
+git clone https://github.com/graspnet/graspnetAPI.git ~/anygrasp_deps/graspnetAPI
+cd ~/anygrasp_deps/graspnetAPI && pip install --no-deps .
 ```
 
-## Part G3: Model weights
-In the Jetson browser, open the graspnet-baseline README on GitHub, download `checkpoint-rs.tar` (Google Drive link, RealSense-trained), then:
+## 4. Build MinkowskiEngine and AnyGrasp's pointnet2
 ```bash
-mkdir -p ~/graspnet-baseline/checkpoints
-mv ~/Downloads/checkpoint-rs.tar ~/graspnet-baseline/checkpoints/
-```
-
-## Part G4: Your camera + coordinate tests
-Put one object 30-60 cm in front of the camera.
-```bash
-CK=~/graspnet-baseline/checkpoints/checkpoint-rs.tar
-python3 ~/anygrasp_test/01_capture_rgbd.py --out ~/anygrasp_test/scene1
-python3 ~/anygrasp_test/02_run_graspnet.py --scene ~/anygrasp_test/scene1 --checkpoint_path $CK --vis
-python3 ~/anygrasp_test/03_verify_coords.py --scene ~/anygrasp_test/scene1
-bash ~/anygrasp_test/04_repeatability.sh graspnet 5 $CK
-xdg-open ~/anygrasp_test/scene1/grasps_overlay.png
-```
-Ruler check: measure, from the camera lens, the point where the best grasp (green) sits on the object,
-in metres (X right, Y down, Z forward), then:
-```bash
-python3 ~/anygrasp_test/03_verify_coords.py --scene ~/anygrasp_test/scene1 --gt X Y Z
-```
-Pass: `[PASS]` on the top grasps, ruler error under 20 mm, repeatability under 5 mm, green line across the object.
-
-## Later: switch to real AnyGrasp (once the Jetson licence arrives)
-1. Build MinkowskiEngine (same exports as Part G2 first):
-```bash
-cd ~/anygrasp_deps
-git clone -b cuda-12-1 https://github.com/chenxi-wang/MinkowskiEngine.git
-cd MinkowskiEngine && python setup.py install --blas=openblas --force_cuda
+export CUDA_HOME=/usr/local/cuda PATH=/usr/local/cuda/bin:$PATH TORCH_CUDA_ARCH_LIST="8.7" MAX_JOBS=2
+cd ~/anygrasp_deps && git clone -b cuda-12-1 https://github.com/chenxi-wang/MinkowskiEngine.git
+cd MinkowskiEngine && python setup.py install --blas=openblas --blas_include_dirs=/usr/include/aarch64-linux-gnu/openblas-pthread --force_cuda
 cd ~/anygrasp_sdk/pointnet2 && python setup.py install
 ```
-2. Put the new licence in `~/anygrasp_sdk/grasp_detection/license` and the checkpoint in `.../grasp_detection/log/`, then:
+
+## 5. Test
 ```bash
-cd ~/anygrasp_sdk/grasp_detection
-python3 -c "from gsnet import check_license; check_license('license')"
-python3 ~/anygrasp_test/02_run_anygrasp.py --scene ~/anygrasp_test/scene1 --checkpoint_path log/checkpoint_detection.tar --vis
-bash ~/anygrasp_test/04_repeatability.sh anygrasp 5 log/checkpoint_detection.tar
+cd ~/anygrasp_sdk/grasp_detection && python3 demo.py --checkpoint_path log/checkpoint_detection.tar
+bash ~/anygrasp_test/run_anygrasp.sh scene1
 ```
-Same scene, same tests: compare the GraspNet and AnyGrasp results directly.

@@ -1,5 +1,5 @@
 """Shared helpers: load a captured scene, save grasps.json + overlay. Used by both runners
-(02_run_graspnet.py and 02_run_anygrasp.py) so the coordinate tests work the same for both."""
+used by 02_run_anygrasp.py."""
 import json
 import numpy as np
 from PIL import Image, ImageDraw

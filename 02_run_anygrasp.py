@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Real AnyGrasp (needs a valid licence for THIS machine). Run from ~/anygrasp_sdk/grasp_detection.
-Same output as 02_run_graspnet.py.
+Writes grasps.json + grasps_overlay.png.
 
 Usage (venv active):
   cd ~/anygrasp_sdk/grasp_detection
