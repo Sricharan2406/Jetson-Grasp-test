@@ -8,8 +8,9 @@ unset PYTHONPATH
 source ~/anygrasp_env/bin/activate
 S=~/anygrasp_real/${1:-scene}
 LIMS=${LIMS:-"-0.15 0.15 -0.20 0.20 0.25 0.65"}
+CAM=${CAM:-realsense}   # CAM=zed bash run_anygrasp.sh scene1
 echo "=== 1. Capture ==="
-python3 ~/anygrasp_test/01_capture_rgbd.py --out "$S"
+python3 ~/anygrasp_test/01_capture_rgbd.py --cam "$CAM" --out "$S"
 echo "=== 2. Depth picture ==="
 python3 - "$S" <<'PYEOF'
 import sys, numpy as np
